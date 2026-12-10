@@ -3,6 +3,7 @@ import multer from 'multer';
 import {
   uploadStatement,
   getTransactions,
+  getTransactionCategories,
   getTransactionsSummary,
   createTransaction,
   updateTransaction,
@@ -27,6 +28,7 @@ router.use(authenticateJWT as any);
 
 // Routes
 router.post('/upload', upload.any(), uploadStatement as any);
+router.get('/categories', getTransactionCategories as any);
 router.get('/summary', getTransactionsSummary as any);
 router.get('/', apiRateLimiter, getTransactions as any);
 router.post('/', createTransaction as any);

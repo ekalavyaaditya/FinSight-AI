@@ -13,7 +13,7 @@ enum Role {
   ADMIN
 }
 
-enum Category {
+enum TransactionCategory {
   FOOD
   SHOPPING
   TRAVEL
@@ -29,6 +29,8 @@ enum Category {
   EMI
   TAX
   OTHERS
+
+  @@map("Category")
 }
 
 model User {
@@ -55,6 +57,7 @@ model User {
   notifications   Notification[]
   auditLogs       AuditLog[]
   sessions        Session[]
+  categories      Category[]
 }
 
 model Session {
@@ -66,6 +69,29 @@ model Session {
   createdAt    DateTime @default(now())
 }
 
+model Category {
+  id           String        @id @default(uuid())
+  userId       String        @map("user_id")
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId     String?       @map("parent_id")
+  parent       Category?     @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Category[]    @relation("CategoryHierarchy")
+  name         String
+  slug         String
+  type         String
+  icon         String?
+  color        String?
+  keywords     Json          @default("[]")
+  isSystem     Boolean       @default(false) @map("is_system")
+  isActive     Boolean       @default(true) @map("is_active")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  transactions Transaction[]
+
+  @@unique([userId, slug])
+  @@map("categories")
+}
+
 model Transaction {
   id          String   @id @default(uuid())
   userId      String
@@ -74,7 +100,9 @@ model Transaction {
   description String
   merchant    String?
   amount      Float
-  category    Category @default(OTHERS)
+  category    TransactionCategory @default(OTHERS)
+  categoryId  String?       @map("category_id")
+  categoryRef Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   isPending   Boolean  @default(false)
   isFavorite  Boolean  @default(false)
   notes       String?

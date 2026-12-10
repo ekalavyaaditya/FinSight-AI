@@ -4,36 +4,49 @@ import { AuthenticatedRequest } from '../middleware/auth';
 import { prisma } from '../config/db';
 import { StatementParser, NormalizedTransaction, StatementParseOutput } from '../services/parser';
 import { MerchantCatalog } from '../services/merchantCatalog';
-import { Category } from '@prisma/client';
 
-function mapToPrismaCategory(cat: string): Category {
+const TransactionCategory = {
+  FOOD: 'FOOD',
+  SHOPPING: 'SHOPPING',
+  TRAVEL: 'TRAVEL',
+  BILLS: 'BILLS',
+  HEALTHCARE: 'HEALTHCARE',
+  SALARY: 'SALARY',
+  EMI: 'EMI',
+  INVESTMENT: 'INVESTMENT',
+  OTHERS: 'OTHERS',
+} as const;
+
+type TransactionCategory = (typeof TransactionCategory)[keyof typeof TransactionCategory];
+
+function mapToPrismaCategory(cat: string): TransactionCategory {
   switch (cat) {
     case 'Food & Dining':
-      return Category.FOOD;
+      return TransactionCategory.FOOD;
     case 'Shopping':
-      return Category.SHOPPING;
+      return TransactionCategory.SHOPPING;
     case 'Transport':
-      return Category.TRAVEL;
+      return TransactionCategory.TRAVEL;
     case 'Bills':
-      return Category.BILLS;
+      return TransactionCategory.BILLS;
     case 'Healthcare':
-      return Category.HEALTHCARE;
+      return TransactionCategory.HEALTHCARE;
     case 'Salary':
-      return Category.SALARY;
+      return TransactionCategory.SALARY;
     case 'Loan Payments':
-      return Category.EMI;
+      return TransactionCategory.EMI;
     case 'Investments':
-      return Category.INVESTMENT;
+      return TransactionCategory.INVESTMENT;
     case 'Refunds':
-      return Category.OTHERS;
+      return TransactionCategory.OTHERS;
     case 'Bank Charges':
-      return Category.OTHERS;
+      return TransactionCategory.OTHERS;
     case 'Personal Transfers':
-      return Category.OTHERS;
+      return TransactionCategory.OTHERS;
     case 'Cash Withdrawals':
-      return Category.OTHERS;
+      return TransactionCategory.OTHERS;
     default:
-      return Category.OTHERS;
+      return TransactionCategory.OTHERS;
   }
 }
 
@@ -384,7 +397,7 @@ export const getTransactions = async (req: AuthenticatedRequest, res: Response):
     }
 
     if (category) {
-      whereClause.category = category as Category;
+      whereClause.category = category as TransactionCategory;
     }
 
     if (isFavorite) {
@@ -446,6 +459,31 @@ export const getTransactions = async (req: AuthenticatedRequest, res: Response):
     });
   } catch (error: any) {
     res.status(500).json({ error: 'Failed to retrieve transactions' });
+  }
+};
+
+export const getTransactionCategories = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const categories = await prisma.transaction.findMany({
+      where: { userId },
+      select: { category: true },
+      distinct: ['category'],
+      orderBy: { category: 'asc' },
+    });
+
+    res.status(200).json({ categories: categories.map(({ category }) => category) });
+  } catch (error) {
+    console.error('Error fetching transaction categories:', error);
+    res.status(500).json({ error: 'Failed to fetch transaction categories' });
   }
 };
 
@@ -690,7 +728,7 @@ export const createTransaction = async (req: AuthenticatedRequest, res: Response
         date: new Date(date),
         description,
         amount: parseFloat(amount),
-        category: (category as Category) || Category.OTHERS,
+        category: (category as TransactionCategory) || TransactionCategory.OTHERS,
         merchant: merchant || description.split(' ')[0],
         notes,
         tags: tags || [],
@@ -756,7 +794,7 @@ export const updateTransaction = async (req: AuthenticatedRequest, res: Response
         date: date ? new Date(date) : undefined,
         description,
         amount: amount !== undefined ? parseFloat(amount) : undefined,
-        category: category ? (category as Category) : undefined,
+        category: category ? (category as TransactionCategory) : undefined,
         merchant,
         notes: updatedNotes,
         tags,
@@ -800,7 +838,7 @@ export const bulkUpdateTransactions = async (req: AuthenticatedRequest, res: Res
     }
 
     const data: any = {};
-    if (category) data.category = category as Category;
+    if (category) data.category = category as TransactionCategory;
     if (tags) data.tags = tags;
 
     const updated = await prisma.transaction.updateMany({

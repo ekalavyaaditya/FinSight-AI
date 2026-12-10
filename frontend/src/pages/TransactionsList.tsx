@@ -18,6 +18,7 @@ export default function TransactionsList() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
+  const [categories, setCategories] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -53,6 +54,19 @@ export default function TransactionsList() {
   useEffect(() => {
     fetchTransactions();
   }, [search, category, page, pageSize]);
+
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await axios.get('/api/transactions/categories');
+        setCategories(res.data.categories || []);
+      } catch (err) {
+        console.error('Failed to fetch transaction categories:', err);
+      }
+    };
+
+    fetchCategories();
+  }, []);
 
   useEffect(() => {
     setPageInput(String(page));
@@ -177,7 +191,7 @@ export default function TransactionsList() {
             className="w-full glass py-2.5 px-4 rounded-xl text-sm focus:outline-none"
           >
             <option value="">All Categories</option>
-            {['FOOD', 'SHOPPING', 'TRAVEL', 'BILLS', 'UTILITIES', 'INVESTMENT', 'SALARY', 'RENT', 'EMI'].map((c) => (
+            {categories.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
