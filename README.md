@@ -103,7 +103,6 @@ Vite serves the app at `http://localhost:5173` by default.
 | API | `npm run db:seed` | Seed the database |
 | Frontend | `npm run dev` | Start Vite |
 | Frontend | `npm run build` | Type-check and build production assets |
-| Frontend | `npm run lint` | Run ESLint |
 
 ## Environment variables
 
@@ -123,7 +122,7 @@ The AI service currently exposes transaction classification, batch classificatio
 
 ## Tests and production readiness
 
-Run the API tests with `cd server && npm test`. Build and lint the frontend with `cd frontend && npm run build` and `npm run lint`.
+Run the API tests with `cd server && npm test`. Type-check and build the frontend with `cd frontend && npm run build`. The current frontend `lint` script invokes ESLint, but ESLint is not declared in the frontend package dependencies yet; configure that dependency before relying on the lint command.
 
 Before deploying, configure an explicit frontend origin in the API CORS settings, use managed PostgreSQL and Redis where appropriate, provision strong secrets, and configure HTTPS and service URLs for the deployment environment. Do not use wildcard CORS or development credentials in production.
 
