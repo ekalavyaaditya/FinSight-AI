@@ -1,82 +1,88 @@
 # FinSight AI Platform
 
-FinSight AI is a comprehensive financial insights and multi-service platform. It integrates a modern frontend, a robust Express.js backend, and an intelligent Python AI service — all running locally for development.
+FinSight AI is a multi-service personal finance platform that combines transaction management, financial analytics, predictive insights, and an AI assistant.
 
----
+## Architecture
 
-## Architecture Overview
+| Service | Stack | Default port | Directory |
+| --- | --- | ---: | --- |
+| Web application | React 19, TypeScript, Vite, Tailwind CSS, Zustand, Recharts | 5173 | `frontend/` |
+| API | Node.js 22+, Express, TypeScript, Prisma | 5000 | `server/` |
+| AI service | Python 3.12+, FastAPI, Pandas, scikit-learn | 8000 | `ai/` |
+| Database | PostgreSQL | 5432 | External/local |
+| Cache | Redis (optional) | 6379 | External/local |
 
-The system consists of three main service layers, along with database and caching components:
-
-1. **Frontend (React SPA)**
-   - **Tech Stack:** React 19, TypeScript, Vite, Tailwind CSS, Lucide Icons, Recharts, Zustand, Framer Motion.
-   - **Port:** `5173` (Vite dev server)
-   - **Source Directory:** `/frontend`
-
-2. **Backend Server (Express.js)**
-   - **Tech Stack:** Node.js (v22), Express, TypeScript, Prisma ORM, PostgreSQL, Redis.
-   - **Port:** `5000`
-   - **Source Directory:** `/server`
-
-3. **AI Service (Python FastAPI)**
-   - **Tech Stack:** Python 3.12, FastAPI, Uvicorn, Pandas, Scikit-Learn.
-   - **Port:** `8000`
-   - **Source Directory:** `/ai`
-
-4. **Databases & Cache**
-   - **PostgreSQL:** Port `5432` (relational database for users, transactions, and settings). Install and run locally.
-   - **Redis (optional):** Port `6379` (caching). The server falls back gracefully if Redis is unavailable.
-
----
+The browser application communicates with the Express API. The API uses PostgreSQL through Prisma and can call the Python service for classification, prediction, insights, and natural-language queries. Redis is optional; the API is designed to continue when the cache is unavailable.
 
 ## Prerequisites
 
-- Node.js (v22+)
-- Python (v3.12+)
-- PostgreSQL (v15+ recommended) — installed and running locally
-- Redis (optional) — installed and running locally
+- Node.js 22 or later and npm
+- Python 3.12 or later
+- PostgreSQL 15 or later
+- Redis (optional)
 
----
+## Local setup
 
-## Development Setup
+### 1. Configure PostgreSQL
 
-### 1. Database
-
-Ensure PostgreSQL is running locally. Create the database if it doesn't already exist:
+Create a database:
 
 ```sql
 CREATE DATABASE finsight_db;
 ```
 
-### 2. Backend Server
+### 2. Start the API
 
 ```bash
 cd server
-cp .env.example .env      # edit .env with your local Postgres credentials
+cp .env.example .env
+```
+
+Update `.env` with your PostgreSQL credentials and strong, unique application secrets. Then run:
+
+```bash
 npm install
 npx prisma generate
-npx prisma db push         # apply schema to local database
+npx prisma db push
 npm run dev
 ```
 
-### 3. AI Service
+The API listens on `http://localhost:5000` by default. Check `http://localhost:5000/health` for its health response. Set `PORT` in `.env` to override the port.
+
+### 3. Start the AI service
+
+In a separate terminal:
 
 ```bash
 cd ai
-python -m venv venv
-venv\Scripts\activate       # or source venv/bin/activate on macOS/Linux
-pip install -r requirements.txt
-# Windows PowerShell (stable launch; avoids recursively scanning the venv)
-python -m uvicorn main:app --port 8000
-
-# macOS/Linux
-python -m uvicorn main:app --port 8000
-
-# Optional auto-reload for development, when WatchFiles is available:
-python -m uvicorn main:app --reload --reload-dir . --reload-exclude "venv/**" --port 8000
+python -m venv .venv
 ```
 
-### 4. Frontend Application
+Activate the environment:
+
+```powershell
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+```
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+```
+
+Install and launch:
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env
+python -m uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+Set `GEMINI_API_KEY` in `ai/.env` only when using Gemini-backed functionality. The AI service root endpoint is available at `http://localhost:8000/`.
+
+### 4. Start the frontend
+
+In another terminal:
 
 ```bash
 cd frontend
@@ -84,18 +90,49 @@ npm install
 npm run dev
 ```
 
----
+Vite serves the app at `http://localhost:5173` by default.
 
-## Running Tests
+## Useful commands
 
-```bash
-cd server
-npm run test
+| Area | Command | Purpose |
+| --- | --- | --- |
+| API | `npm run dev` | Start the Express development server |
+| API | `npm start` | Start the API with ts-node |
+| API | `npm test` | Run Jest tests |
+| API | `npm run db:migrate` | Run Prisma migrations |
+| API | `npm run db:seed` | Seed the database |
+| Frontend | `npm run dev` | Start Vite |
+| Frontend | `npm run build` | Type-check and build production assets |
+| Frontend | `npm run lint` | Run ESLint |
+
+## Environment variables
+
+Keep credentials in local environment files; never commit real `.env` files or API keys. The repository includes `.env.example` templates:
+
+- `server/.env.example`: API port, PostgreSQL URL, optional Redis URL, JWT secrets, and AI service URL.
+- `ai/.env.example`: AI service port and optional Gemini API key.
+
+Use long, unique secrets outside local development. Do not expose server-side secrets in frontend variables.
+
+## API health checks
+
+- Express API: `GET /health`
+- AI service: `GET /`
+
+The AI service currently exposes transaction classification, batch classification, spending prediction, financial insights, and chat endpoints. See the FastAPI docs at `http://localhost:8000/docs` while the service is running.
+
+## Tests and production readiness
+
+Run the API tests with `cd server && npm test`. Build and lint the frontend with `cd frontend && npm run build` and `npm run lint`.
+
+Before deploying, configure an explicit frontend origin in the API CORS settings, use managed PostgreSQL and Redis where appropriate, provision strong secrets, and configure HTTPS and service URLs for the deployment environment. Do not use wildcard CORS or development credentials in production.
+
+## Repository layout
+
+```text
+.
+├── ai/          # FastAPI classification, prediction, and LLM services
+├── frontend/    # React + TypeScript web application
+├── postman/     # API specification
+└── server/      # Express API, Prisma schema, and tests
 ```
-
----
-
-## Development Best Practices
-
-- **Environment Variables:** Copy `.env.example` to `.env` in the `/server` directory and fill in your local credentials before running.
-- **Testing:** Always run the test suite before submitting pull requests.
